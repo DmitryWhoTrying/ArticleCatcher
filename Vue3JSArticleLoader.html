@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поиск статей онлайн. Vue edition</title>
+	<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+		body{
+			margin: 0px;
+		}
+		
+		h2{
+			color: white;
+			background-color: black;
+			margin: 0px 0px 50px 0px;
+			padding: 10px 0px 10px 15px;
+			font-size: 36px;
+			text-align: justify;
+		}
+		h3{
+		margin: 0px 0px 00px 0px;
+			padding: 10px;
+			font-size: 24px;
+			text-indent: 15px;
+		}
+		
+        .Article{
+			margin-left: 2rem;
+			margin-right: 2rem;
+			border: 2px solid black;
+			border-radius: 10px;
+			padding-left 10 px;
+			background-color: #fff7fc;
+		}
+		
+		.Article-inner{
+			padding: 10px;
+		}
+		
+		.Article-title{
+			padding: 0px;
+			margin: 0px;
+			text-indent: 15px;
+		}
+		
+		.article-ID{
+			margin: 0px;
+			padding: 0px;
+			color: grey;
+			font-size: 12px;
+		}
+		
+		.Authors{
+			display: flex;
+			flex-direction: row;
+			column-gap: 2rem;
+			row-gap: 5px;
+			flex-wrap: wrap;
+			padding: 0px;
+			list-style-type: none;
+			margin: 0px
+		}
+		
+		li::before {
+		content: "✎"; 
+		color: black; 
+		display: inline-block;
+		width: 1em; 
+		margin-right: 5px;
+		}
+		
+		.abstract{
+			margin: 10px 0px 0px 0px;
+			text-indent: 2rem;
+			border: 2px dashed grey;
+			border-radius: 15px;
+			padding: 8px;
+			text-align: justify;
+		}
+		
+		.input{
+			max-width: 600px;
+			min-width: 200px;
+			width: 100%;
+			font-size: 24px;
+		}
+		
+		.input:focus{
+		    transition: all 0.3s ease;
+			box-shadow: 0 4px 8px rgba(0,0,0,0.2); /* Тень */	
+		}
+		
+		.button{
+			background-color: #ffbdb3;
+			height: 35px;
+			width: 80px;
+			cursor: pointer;
+			transition: all 0.3s ease;
+		}
+		
+		.button:hover{
+			background-color: #ff8a78;
+		    transform: translateY(-2px); /* Легкий подъем */
+			box-shadow: 0 4px 8px rgba(0,0,0,0.2); /* Тень */	
+		}
+		
+		.input-block{
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 10px;
+		}
+		
+		b{
+			font-size: 20px;
+		}
+    </style>
+</head>
+<body>
+	<div id= 'app'>
+		<h2>Поиск статей по ключевому слову. Vue edition</h2>
+		<div class= 'input-block'>
+			<input 
+				class='input' 
+				v-model='searchQuery'
+				@keyup.enter='searchRequest'
+				type='text' 
+				placeholder='Введите запрос'
+			>
+			<button class='button' @click='searchRequest'>Найти</button>
+		</div>
+		
+		<div>
+		<h3>Результаты поиска:</h3>
+		
+		<div id= 'result-div'>		
+			<!-- Пример статьи -->
+			<div class="Article" v-if="searchResults.length === 0">
+				<div class="Article-inner">
+					<h3 class="Article-title">Пример заголовка</h3>
+					<p class="article-ID">0000.00000</p>
+					<div>
+						<b>Авторы:</b>
+						<ul class="Authors">
+							<li>author 1</li>
+							<li>author 2</li>
+							<li>author 3</li>
+						</ul>
+					</div>
+						<p class="abstract">
+								Немного абстрактной информации по поводу всякого разного и не очень.
+								Данный текст является лишь образцом, позволяющим лучше понять что будет 
+								происходить с настоящим абстрактом
+						</p>
+				</div>
+			</div>		
+			<!-- проходимся циклом по всему что есть в нашем vue.js -->
+			<div v-for="article in searchResults" :key="article.id" class="Article">
+				<div class="Article-inner">
+						<h3 class="Article-title">{{ article.title }}</h3>
+						<p class="article-ID">{{ article.id }}</p>
+					<div>
+						<b>Авторы:</b>
+							<ul class="Authors">
+								<li v-for="(author, index) in article.authors" :key="index">
+									{{ author }}
+								</li>
+							</ul>
+					</div>
+					<p class="abstract">{{ article.abstract }}</p>
+				</div>
+			</div>
+		</div>
+		</div>
+	</div>
+	
+	<script>
+        const { createApp, ref } = Vue;
+        
+        createApp({
+            setup() {
+                const searchQuery = ref('');
+                const searchResults = ref([]);
+                const isLoading = ref(false);
+                const errorMessage = ref('');
+                
+                async function searchRequest() {
+                    const query = searchQuery.value.trim();
+                    
+                    if (!query) {
+                        alert('Сначала введите запрос');
+                        return;
+                    }
+					
+					alert('Начат поиск, пожалуйста, проявите терпение!');
+                    
+                    errorMessage.value = '';
+                    
+                    const request = {
+                        'req': query
+                    };
+                        
+                    // Отправляем POST запрос
+                    const postResponse = await fetch('http://localhost:8000/article', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json;charset=utf-8'
+                        },
+                        body: JSON.stringify(request)
+                    });
+                     
+                    if (!postResponse.ok) {
+						alert("Ошибка HTTP при отправке запроса:" + postResponse.status);
+                        return;
+                    }
+                        
+                    // Получаем результаты
+                    const searchResult = await fetch('http://localhost:8000/article');
+                        
+                    if (!searchResult.ok) {
+                        alert("Ошибка HTTP при отправке запроса:" + postResponse.status);
+                        return;
+                    }
+                    
+                    const data = await searchResult.json();
+                    if (data.articles.length === 0){
+						alert("К сожалению, не найдено статей по вашему запросу!");
+                        searchResults.value = [];
+					}
+                    else if (data.articles.length > 30) {
+                            alert("Результат поиска превышает все мыслимые и немыслимые объемы, " +
+                                  "для удобства выведем только первые 30 записей");
+                            searchResults.value = data.articles.slice(0, 30);
+                    } 
+					else {
+                        searchResults.value = data.articles;
+                    }
+                } 
+                
+                
+                return {
+                    searchQuery,
+                    searchResults,
+                    errorMessage,
+                    searchRequest
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

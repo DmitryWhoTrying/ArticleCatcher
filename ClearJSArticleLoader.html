@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поиск статей онлайн</title>
+	<script>
+	document.addEventListener('DOMContentLoaded', function () {
+		const SearchButton = document.getElementById('Search-Button');
+		const SearchTextbox = document.getElementById('Search-Textbox');
+		const ResultDiv = document.getElementById('result-div');
+
+		SearchButton.addEventListener('click', () => SearchRequest());
+
+		var searchResult = [];
+
+		async function SearchRequest() {
+			alert("Start search, be patient");
+			let request = {
+				'req': SearchTextbox.value.trim()
+			}
+			//alert("Did Post");
+			const postResponse = await fetch('http://localhost:8000/article', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json;charset=utf-8'
+				},
+				body: JSON.stringify(request)
+			})
+
+			if (!postResponse.ok) {
+				alert("Oшибка HTTP: " + response.status);
+				return;
+			}
+
+			//console.log("Try get");
+			let searchResultReq = await fetch('http://localhost:8000/article')
+			
+			if (searchResultReq.ok) {
+				console.log("GET завершился на OK, парсим JSON");
+
+				// ВАЖНО: нужно добавить await здесь!
+				let res = await searchResultReq.json(); // <-- ДОБАВЬТЕ await
+
+				console.log("Parsed result:", res);
+
+				searchResult = res.articles;
+				if (searchResult.length > 30)
+				{
+					alert("Результат поиска превышает все мыслимые и немыслимые объемы,"+
+					"для удобства выведем только первые 30 записей");
+					searchResult = searchResult.slice(0, 30);
+				}
+				UpdateSearchResult(searchResult);
+			}
+			else {
+				alert("Oшибка HTTP: " + response.status);
+			}
+		}
+
+		function UpdateSearchResult(articleArray) {
+			ResultDiv.innerHTML = '';
+			if (articleArray.length === 0) {
+				alert("К сожалению, не найдено статей по вашему запросу!")
+				return;
+			}
+
+			articleArray.forEach(article => {
+				const articleTitleElem = document.createElement('h3');
+				articleTitleElem.className = 'Article-title';
+				articleTitleElem.textContent = article.title;
+
+				const articleID = document.createElement('p');
+				articleID.className = 'article-ID';
+				articleID.textContent = article.id;
+
+				const innerArticleDiv = document.createElement('div');
+				innerArticleDiv.className = 'Article-inner';
+
+				innerArticleDiv.appendChild(articleTitleElem);
+				innerArticleDiv.appendChild(articleID);
+
+				const ulDiv = document.createElement('div');
+				const bText = document.createElement('b'); 
+				bText.innerText = "Авторы";
+				ulDiv.appendChild(bText);
+
+				const ul = document.createElement('ul');
+				ul.className = 'Authors';
+
+				article.authors.forEach(author => {
+					let li = document.createElement('li');
+					li.textContent = author;
+					ul.appendChild(li);
+				});
+				ulDiv.appendChild(ul);
+				innerArticleDiv.appendChild(ulDiv);
+
+				const absP = document.createElement('p');
+				absP.className = 'abstract';
+				absP.innerText = article.abstract;
+				innerArticleDiv.appendChild(absP);
+
+				const articleDiv = document.createElement('div');
+				articleDiv.className = 'Article';
+				articleDiv.appendChild(innerArticleDiv);
+
+				ResultDiv.appendChild(articleDiv);
+			});
+		}
+	});
+    </script>
+    <style>
+		body{
+			margin: 0px;
+		}
+		
+		h2{
+			color: white;
+			background-color: black;
+			margin: 0px 0px 50px 0px;
+			padding: 10px 0px 10px 15px;
+			font-size: 36px;
+			text-align: justify;
+		}
+		h3{
+		margin: 0px 0px 00px 0px;
+			padding: 10px;
+			font-size: 24px;
+			text-indent: 15px;
+		}
+		
+        .Article{
+			margin-left: 2rem;
+			margin-right: 2rem;
+			border: 2px solid black;
+			border-radius: 10px;
+			padding-left 10 px;
+			background-color: #fff7fc;
+		}
+		
+		.Article-inner{
+			padding: 10px;
+		}
+		
+		.Article-title{
+			padding: 0px;
+			margin: 0px;
+			text-indent: 15px;
+		}
+		
+		.article-ID{
+			margin: 0px;
+			padding: 0px;
+			color: grey;
+			font-size: 12px;
+		}
+		
+		.Authors{
+			display: flex;
+			flex-direction: row;
+			column-gap: 2rem;
+			row-gap: 5px;
+			flex-wrap: wrap;
+			padding: 0px;
+			list-style-type: none;
+			margin: 0px
+		}
+		
+		li::before {
+		content: "✎"; 
+		color: black; 
+		display: inline-block;
+		width: 1em; 
+		margin-right: 5px;
+		}
+		
+		.abstract{
+			margin: 10px 0px 0px 0px;
+			text-indent: 2rem;
+			border: 2px dashed grey;
+			border-radius: 15px;
+			padding: 8px;
+			text-align: justify;
+		}
+		
+		.input{
+			max-width: 600px;
+			min-width: 200px;
+			width: 100%;
+			font-size: 24px;
+		}
+		
+		.input:focus{
+		    transition: all 0.3s ease;
+			box-shadow: 0 4px 8px rgba(0,0,0,0.2); /* Тень */	
+		}
+		
+		.button{
+			background-color: #ffbdb3;
+			height: 35px;
+			width: 80px;
+			cursor: pointer;
+			transition: all 0.3s ease;
+		}
+		
+		.button:hover{
+			background-color: #ff8a78;
+		    transform: translateY(-2px); /* Легкий подъем */
+			box-shadow: 0 4px 8px rgba(0,0,0,0.2); /* Тень */	
+		}
+		
+		.input-block{
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 10px;
+		}
+    </style>
+</head>
+<body>
+	<h2>Поиск статей по ключевому слову</h2>
+    <div class= 'input-block'>
+		<input class='input' id= 'Search-Textbox' type='text' placeholder='Введите запрос'></input>
+        <button class='button' id='Search-Button'>Найти</button>
+    </div>
+	<div>
+	<h3>Результаты поиска:</h3>
+	<div id= 'result-div'>
+		
+		<div class='Article'>
+		  <div class='Article-inner'>
+			<h3 class='Article-title'>  Пример заголовка</h3>
+			<p class='article-ID'>0000.00000</p>
+			<div>
+			 <b>Авторы:</b>
+			 <ul class='Authors'>
+			 	 <li>author 1</li>
+			 	 <li>author 2</li>
+				 <li>author 3</li>
+			 </ul>
+			</div>
+			<p class='abstract'>Немного абстрактной информации по поводу всякого разного и не очень.
+			Данный текст является лишь образцом, позволяющим лучше понять что будет 
+			происходить с настоящим абстрактом</p>
+		  </div>
+		</div>
+	</div>
+	</div>
+</body>
+</html>
